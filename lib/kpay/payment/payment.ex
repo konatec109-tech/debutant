@@ -2,6 +2,6 @@ defmodule Kpay.Payment do
   use Ash.Domain
 
   resources do
-    resource Kpay.Transaction
+    resource Kpay.Payment.Transaction
   end
 end

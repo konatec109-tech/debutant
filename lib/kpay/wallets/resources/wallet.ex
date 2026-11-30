@@ -30,7 +30,11 @@ defmodule Kpay.Wallets.Wallet do
       argument :name, :string, allow_nil?: false
       argument :phone, :string, allow_nil?: false
       argument :bank_tenant_id, :uuid, allow_nil?: false
+      argument :type, :atom, allow_nil?: false, default: :disponible, constraints: [one_of: [:disponible, :encaissement, :commission, :reserve]]
 
+      validate attribute_equals(:type, :disponible) do
+        message "only disponible account can be created for a client"
+      end
       change {Kpay.Wallets.Operations.OnboardClient, []}
     end
   end

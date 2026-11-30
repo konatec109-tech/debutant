@@ -1,50 +1,154 @@
 defmodule Kpay.TransactionTest do
   use Learning.DataCase, async: true
-  alias Kpay.Wallets.Account
+  alias Kpay.Wallets.{Account, Wallet}
+  alias Kpay.Banking.{Bank, BankTenant}
   alias Kpay.Payment.Transaction
+  import Ash.Query
+
   test "atomic update in transaction between 2 accounts" do
-    assert {:ok, ibrahim} = Ash.create(Account, %{name: "ibrahim", phone: "0704102697"})
-    assert {:ok, kassim} = Ash.create(Account, %{name: "kassim", phone: "0706050403"})
+    assert {:ok, bank} =
+             Bank
+             |> Ash.Changeset.for_create(:create, name: "NSIA BANK", bic_code: "NSIACIB")
+             |> Ash.create()
 
-    assert {:ok, ibrahim_credited} =
-      ibrahim
-      |> Ash.Changeset.for_update(:credit, [amount: 50000])
-      |> Ash.update()
+    assert {:ok, tenant} =
+             BankTenant
+             |> Ash.Changeset.for_create(:create, slug: "marchant", bank_id: bank.id)
+             |> Ash.create()
 
-    assert {:ok, tx} =
-      Transaction
-      |> Ash.Changeset.for_create(:transfer,[
-      from_account_id: ibrahim_credited.id,
-      to_account_id: kassim.id,
-      amount: 20000])
-      |> Ash.create()
+    assert {:ok, wallet1} =
+             Wallet
+             |> Ash.Changeset.for_create(:create_client_onboarding,
+               name: "kassim",
+               phone: "0706050403",
+               bank_tenant_id: tenant.id
+             )
+             |> Ash.create()
 
-    {:ok, from_account_final} = Ash.get(Account, ibrahim.id)
-    {:ok, to_account_final} = Ash.get(Account, kassim.id)
+    assert {:ok, wallet2} =
+             Wallet
+             |> Ash.Changeset.for_create(:create_client_onboarding,
+               name: "jean",
+               phone: "0102030405",
+               bank_tenant_id: tenant.id
+             )
+             |> Ash.create()
 
-    assert from_account_final.balance == 30000
-    assert to_account_final.balance == 20000
-    assert tx.status == :success
+    assert {:ok, kassim} =
+             Account
+             |> filter(wallet_id == ^wallet1.id)
+             |> Ash.read_one()
+
+    assert {:ok, jean} =
+             Account
+             |> filter(wallet_id == ^wallet2.id)
+             |> Ash.read_one()
+
+    assert {:ok, kassim_credited} =
+            kassim
+            |> Ash.Changeset.for_update(:credit, [amount: 50000])
+            |> Ash.update()
+
+    assert {:ok, transaction} =
+             Transaction
+             |> Ash.Changeset.for_create(:transfer,
+               from_account_id: kassim_credited.id,
+               to_account_id: jean.id,
+               amount: 20000
+             )
+             |> Ash.create()
+
+    assert transaction.from_account_id == kassim_credited.id
+    assert transaction.to_account_id == jean.id
+    assert transaction.amount == 20000
   end
 
-  test "rollback on failed operations" do
-    assert {:ok, ibrahim} = Ash.create(Account, %{name: "ibrahim", phone: "0704102697"})
-    assert {:ok, kassim} = Ash.create(Account, %{name: "kassim", phone: "0706050403"})
+  test " test race condition with async hack" do
+    Ecto.Adapters.SQL.Sandbox.mode(Learning.Repo, {:shared, self()})
 
-    assert {:error, error_changeset} =
-      Transaction
-      |> Ash.Changeset.for_create(:transfer, [
-        from_account_id: ibrahim.id,
-        to_account_id: kassim.id,
-        amount: 10000])
-      |> Ash.create()
+    assert {:ok, bank} =
+          Bank
+          |> Ash.Changeset.for_create(:create, [name: "BNI", bic_code: "BNICI"])
+          |> Ash.create()
 
-    assert "insufficient fund for this operation" in Enum.map(error_changeset.errors, & &1.message)
+    assert {:ok, tenant} =
+          BankTenant
+          |> Ash.Changeset.for_create(:create, [slug: "students", bank_id: bank.id])
+          |> Ash.create()
 
-    assert {:ok, from_account_final} = Ash.get(Account, ibrahim.id)
-    assert {:ok, to_account_final} = Ash.get(Account, kassim.id)
-    assert from_account_final.balance == 0
-    assert to_account_final.balance == 0
+    assert {:ok, wallet_kassim} =
+          Wallet
+          |> Ash.Changeset.for_create(:create_client_onboarding,
+          [name: "kassim",
+          phone: "0707070707",
+          bank_tenant_id: tenant.id])
+          |> Ash.create()
+
+    assert {:ok, wallet_jean} =
+          Wallet
+          |> Ash.Changeset.for_create(:create_client_onboarding,
+          [name: "jean",
+          phone: "0505050505",
+          bank_tenant_id: tenant.id])
+          |> Ash.create()
+
+    assert {:ok, kassim} =
+          Account
+          |> filter(wallet_id == ^wallet_kassim.id)
+          |> Ash.read_one()
+
+    assert {:ok, jean} =
+           Account
+           |> filter(wallet_id == ^wallet_jean.id)
+           |> Ash.read_one()
+
+    assert {:ok, kassim_credited} =
+          kassim
+          |> Ash.Changeset.for_update(:credit, [amount: 10000])
+          |> Ash.update()
+
+    attack_map =
+      [from_account_id: kassim_credited.id,
+       to_account_id: jean.id,
+       amount: 5000]
+
+    resultat_attaque =
+      1..20
+      |> Enum.map(fn _ ->
+        Task.async( fn ->
+          Transaction
+          |> Ash.Changeset.for_create(:transfer, attack_map)
+          |> Ash.create()
+        end)
+      end)
+      |> Enum.map( fn task -> Task.await(task) end)
+
+    success =
+      resultat_attaque
+      |> Enum.count(fn res -> match?({:ok, _}, res) end)
+
+    failed =
+      resultat_attaque
+      |> Enum.count(fn res -> match?({:error, _}, res) end)
+
+    IO.inspect(resultat_attaque, label: "MUNITIONS ET ERREURS DE SOUTE")
+
+    {:ok, source_attack} =
+      Account
+      |> Ash.get(kassim.id)
+
+    {:ok, dest_attack} =
+      Account
+      |> Ash.get(jean.id)
+
+    assert success == 2
+    assert failed == 18
+    assert source_attack.balance == 0
+    assert dest_attack.balance == 10000
+
+
 
   end
+
+
 end

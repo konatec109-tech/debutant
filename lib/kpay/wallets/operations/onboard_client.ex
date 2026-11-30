@@ -7,19 +7,20 @@ defmodule Kpay.Wallets.Operations.OnboardClient do
       tenant_id = Ash.Changeset.get_argument(changeset, :bank_tenant_id)
       name = Ash.Changeset.get_argument(changeset, :name)
       phone = Ash.Changeset.get_argument(changeset, :phone)
+      type = Ash.Changeset.get_argument(changeset, :type)
       changeset =
         changeset
         |> Ash.Changeset.manage_relationship(:bank_tenant, tenant_id, type: :append_and_remove)
-      changeset(changeset, name, phone)
+      changeset(changeset, name, phone, type)
     end)
   end
 
-  defp changeset(changeset, name, phone) do
+  defp changeset(changeset, name, phone, type) do
     Ash.Changeset.after_action(changeset, fn _changeset, wallet ->
       changeset =
         Kpay.Wallets.Account
         |> Ash.Changeset.for_create(:create,
-        [name: name, phone: phone, wallet_id: wallet.id])
+        [name: name, phone: phone, wallet_id: wallet.id, type: type])
 
       case Ash.create(changeset) do
         {:ok, _account} ->

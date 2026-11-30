@@ -1,4 +1,4 @@
-defmodule Kpay.Transaction do
+defmodule Kpay.Payment.Transaction do
   use Ash.Resource,
   domain: Kpay.Payment,
   data_layer: AshPostgres.DataLayer
@@ -33,7 +33,7 @@ defmodule Kpay.Transaction do
       argument :from_account_id, :uuid, allow_nil?: false
       argument :to_account_id, :uuid , allow_nil?: false
       argument :amount, :integer, allow_nil?: false
-      change {Kpay.Operations.Transfer, []}
+      change {Kpay.Payment.Operations.Transfer, []}
     end
   end
 

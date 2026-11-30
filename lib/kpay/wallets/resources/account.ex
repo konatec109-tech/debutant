@@ -26,6 +26,8 @@ defmodule Kpay.Wallets.Account do
       allow_nil? false
       default 0
     end
+
+    attribute :type, :atom, default: :disponible, constraints: [one_of: [:disponible, :encaissement, :commission, :reserve]], allow_nil?: false
   end
 
   identities do
@@ -47,7 +49,7 @@ defmodule Kpay.Wallets.Account do
   actions do
     defaults [:read, :update]
     create :create do
-      accept [:name, :phone, :wallet_id, :bank_tenant_id]
+      accept [:name, :phone, :wallet_id, :bank_tenant_id, :type]
     end
     update :debit do
       argument :amount, :integer do
@@ -67,6 +69,16 @@ defmodule Kpay.Wallets.Account do
       end
 
       change atomic_update(:balance, expr(balance + ^arg(:amount)))
+    end
+
+    create :internal_account do
+      argument :name, :string, allow_nil?: false
+      argument :bank_tenant_id, :uuid, allow_nil?: false
+      argument :type, :atom, allow_nil?: false, default: :commission, constraints: [one_of: [:disponible, :encaissement, :commission, :reserve]]
+
+      validate attribute_equals(:type, :commission) do
+        message "only commission account can be created for internal use"
+      end
     end
   end
 
