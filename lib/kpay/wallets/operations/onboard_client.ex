@@ -8,9 +8,11 @@ defmodule Kpay.Wallets.Operations.OnboardClient do
       name = Ash.Changeset.get_argument(changeset, :name)
       phone = Ash.Changeset.get_argument(changeset, :phone)
       type = Ash.Changeset.get_argument(changeset, :type)
+
       changeset =
         changeset
         |> Ash.Changeset.manage_relationship(:bank_tenant, tenant_id, type: :append_and_remove)
+
       changeset(changeset, name, phone, type)
     end)
   end
@@ -19,8 +21,14 @@ defmodule Kpay.Wallets.Operations.OnboardClient do
     Ash.Changeset.after_action(changeset, fn _changeset, wallet ->
       changeset =
         Kpay.Wallets.Account
-        |> Ash.Changeset.for_create(:create,
-        [name: name, phone: phone, wallet_id: wallet.id, type: type])
+        |> Ash.Changeset.for_create(:create, %{
+          name: name,
+          phone: phone,
+          wallet_id: wallet.id,
+          type: type
+        })
+
+
 
       case Ash.create(changeset) do
         {:ok, _account} ->
@@ -35,10 +43,6 @@ defmodule Kpay.Wallets.Operations.OnboardClient do
     end)
   end
 
-  defp normalize_error(reason) when is_atom(reason), do: {:error, reason}
-  defp normalize_error(reason) do
-      IO.inspect(reason, label: "PROCESS FAILED")
-      {:error, :account_creation_failed}
-  end
+  defp normalize_error(_reason), do: {:error, :account_creation_failed}
 
 end

@@ -17,6 +17,7 @@ defmodule Learning.DataCase do
     unless tags[:async] do
       Ecto.Adapters.SQL.Sandbox.mode(Learning.Repo, {:shared, self()})
     end
+
     :ok
   end
 end
