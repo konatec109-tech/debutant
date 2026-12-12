@@ -1,4 +1,7 @@
 defmodule Learning.Application do
+  @moduledoc """
+  application starting module
+  """
   use Application
 
   def start(_type, _args) do

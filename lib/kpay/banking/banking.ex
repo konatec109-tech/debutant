@@ -1,4 +1,7 @@
 defmodule Kpay.Banking do
+  @moduledoc """
+  Banking Domain to handle resources
+  """
   use Ash.Domain
 
   resources do

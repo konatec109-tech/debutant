@@ -1,9 +1,13 @@
 defmodule Kpay.TransactionTest do
+  @moduledoc false
+
   use Learning.DataCase, async: false
-  alias Kpay.Wallets.{Account, Wallet}
+
+  import Ash.Query
+  alias Ecto.Adapters.SQL.Sandbox
   alias Kpay.Banking.{Bank, BankTenant}
   alias Kpay.Payment.Transaction
-  import Ash.Query
+  alias Kpay.Wallets.{Account, Wallet}
 
   test "atomic update in transaction between 2 accounts" do
     assert {:ok, bank} =
@@ -18,21 +22,22 @@ defmodule Kpay.TransactionTest do
 
     assert {:ok, wallet1} =
              Wallet
-             |> Ash.Changeset.for_create(:create_client_onboarding,
-               %{name: "kassim",
-               phone: "0706050403",
-               bank_tenant_id: tenant.id,
-               type: :disponible}
+             |> Ash.Changeset.for_create(
+               :create_client_onboarding,
+               %{
+                 name: "kassim",
+                 phone: "0706050403",
+                 bank_tenant_id: tenant.id,
+                 type: :disponible
+               }
              )
              |> Ash.create()
 
     assert {:ok, wallet2} =
              Wallet
-             |> Ash.Changeset.for_create(:create_client_onboarding,
-               %{name: "jean",
-               phone: "0102030405",
-               bank_tenant_id: tenant.id,
-               type: :disponible}
+             |> Ash.Changeset.for_create(
+               :create_client_onboarding,
+               %{name: "jean", phone: "0102030405", bank_tenant_id: tenant.id, type: :disponible}
              )
              |> Ash.create()
 
@@ -48,7 +53,7 @@ defmodule Kpay.TransactionTest do
 
     assert {:ok, kassim_credited} =
              kassim
-             |> Ash.Changeset.for_update(:credit, amount: 50000)
+             |> Ash.Changeset.for_update(:credit, amount: 50_000)
              |> Ash.update()
 
     assert {:ok, transaction} =
@@ -56,17 +61,17 @@ defmodule Kpay.TransactionTest do
              |> Ash.Changeset.for_create(:transfer,
                from_account_id: kassim_credited.id,
                to_account_id: jean.id,
-               amount: 20000
+               amount: 20_000
              )
              |> Ash.create()
 
     assert transaction.from_account_id == kassim_credited.id
     assert transaction.to_account_id == jean.id
-    assert transaction.amount == 20000
+    assert transaction.amount == 20_000
   end
 
   test " test race condition with async hack" do
-    Ecto.Adapters.SQL.Sandbox.mode(Learning.Repo, {:shared, self()})
+    Sandbox.mode(Learning.Repo, {:shared, self()})
 
     assert {:ok, bank} =
              Bank
@@ -80,21 +85,22 @@ defmodule Kpay.TransactionTest do
 
     assert {:ok, wallet_kassim} =
              Wallet
-             |> Ash.Changeset.for_create(:create_client_onboarding,
-               %{name: "kassim",
-               phone: "0707070707",
-               bank_tenant_id: tenant.id,
-               type: :disponible}
+             |> Ash.Changeset.for_create(
+               :create_client_onboarding,
+               %{
+                 name: "kassim",
+                 phone: "0707070707",
+                 bank_tenant_id: tenant.id,
+                 type: :disponible
+               }
              )
              |> Ash.create()
 
     assert {:ok, wallet_jean} =
              Wallet
-             |> Ash.Changeset.for_create(:create_client_onboarding,
-               %{name: "jean",
-               phone: "0505050505",
-               bank_tenant_id: tenant.id,
-               type: :disponible}
+             |> Ash.Changeset.for_create(
+               :create_client_onboarding,
+               %{name: "jean", phone: "0505050505", bank_tenant_id: tenant.id, type: :disponible}
              )
              |> Ash.create()
 
@@ -110,7 +116,7 @@ defmodule Kpay.TransactionTest do
 
     assert {:ok, kassim_credited} =
              kassim
-             |> Ash.Changeset.for_update(:credit, amount: 10000)
+             |> Ash.Changeset.for_update(:credit, amount: 10_000)
              |> Ash.update()
 
     attack_map =
@@ -135,8 +141,6 @@ defmodule Kpay.TransactionTest do
       resultat_attaque
       |> Enum.count(fn res -> match?({:error, _}, res) end)
 
-    IO.inspect(resultat_attaque, label: "MUNITIONS ET ERREURS DE SOUTE")
-
     {:ok, source_attack} =
       Account
       |> Ash.get(kassim.id)
@@ -148,6 +152,6 @@ defmodule Kpay.TransactionTest do
     assert success == 2
     assert failed == 18
     assert source_attack.balance == 0
-    assert dest_attack.balance == 10000
+    assert dest_attack.balance == 10_000
   end
 end

@@ -1,4 +1,7 @@
 defmodule Learning.Repo do
+  @moduledoc """
+  Postgres SQL wire
+  """
   use AshPostgres.Repo,
     otp_app: :learning,
     adapter: Ecto.Adapters.Postgres

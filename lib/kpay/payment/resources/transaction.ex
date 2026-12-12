@@ -1,4 +1,7 @@
 defmodule Kpay.Payment.Transaction do
+  @moduledoc """
+  payment resource for database schema
+  """
   use Ash.Resource,
     domain: Kpay.Payment,
     data_layer: AshPostgres.DataLayer

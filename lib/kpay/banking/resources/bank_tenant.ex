@@ -1,4 +1,7 @@
 defmodule Kpay.Banking.BankTenant do
+  @moduledoc """
+  Bank Tenant schema for database
+  """
   use Ash.Resource,
     domain: Kpay.Banking,
     data_layer: AshPostgres.DataLayer

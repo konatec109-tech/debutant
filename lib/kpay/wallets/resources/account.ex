@@ -1,4 +1,7 @@
 defmodule Kpay.Wallets.Account do
+  @moduledoc """
+  Account resource schema for database
+  """
   use Ash.Resource,
     domain: Kpay.Wallets,
     data_layer: AshPostgres.DataLayer

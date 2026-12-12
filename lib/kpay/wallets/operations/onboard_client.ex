@@ -1,4 +1,7 @@
 defmodule Kpay.Wallets.Operations.OnboardClient do
+  @moduledoc """
+  onboard client change logic
+  """
   use Ash.Resource.Change
 
   @impl true
@@ -28,8 +31,6 @@ defmodule Kpay.Wallets.Operations.OnboardClient do
           type: type
         })
 
-
-
       case Ash.create(changeset) do
         {:ok, _account} ->
           {:ok, wallet}
@@ -44,5 +45,4 @@ defmodule Kpay.Wallets.Operations.OnboardClient do
   end
 
   defp normalize_error(_reason), do: {:error, :account_creation_failed}
-
 end

@@ -1,5 +1,8 @@
 defmodule Learning.DataCase do
+  @moduledoc false
+
   use ExUnit.CaseTemplate
+  alias Ecto.Adapters.SQL.Sandbox
 
   using do
     quote do
@@ -12,10 +15,10 @@ defmodule Learning.DataCase do
   end
 
   setup tags do
-    _pid = Ecto.Adapters.SQL.Sandbox.checkout(Learning.Repo)
+    _pid = Sandbox.checkout(Learning.Repo)
 
     unless tags[:async] do
-      Ecto.Adapters.SQL.Sandbox.mode(Learning.Repo, {:shared, self()})
+      Sandbox.mode(Learning.Repo, {:shared, self()})
     end
 
     :ok

@@ -1,8 +1,9 @@
 defmodule Kpay.OnboardClientTest do
+  @moduledoc false
   use Learning.DataCase, async: false
-  alias Kpay.Wallets.{Account, Wallet}
-  alias Kpay.Banking.{Bank, BankTenant}
   import Ash.Query
+  alias Kpay.Banking.{Bank, BankTenant}
+  alias Kpay.Wallets.{Account, Wallet}
 
   test "create wallet then account right after" do
     assert {:ok, bank} =
@@ -19,8 +20,12 @@ defmodule Kpay.OnboardClientTest do
              Wallet
              |> Ash.Changeset.for_create(
                :create_client_onboarding,
-               %{bank_tenant_id: tenant.id, name: "ibrahim junior konate", phone: "0704102697",
-               type: :disponible}
+               %{
+                 bank_tenant_id: tenant.id,
+                 name: "ibrahim junior konate",
+                 phone: "0704102697",
+                 type: :disponible
+               }
              )
              |> Ash.create()
 

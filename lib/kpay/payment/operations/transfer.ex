@@ -1,4 +1,7 @@
 defmodule Kpay.Payment.Operations.Transfer do
+  @moduledoc """
+  Tranfer operation logic using change macro
+  """
   use Ash.Resource.Change
 
   @impl true
@@ -16,14 +19,7 @@ defmodule Kpay.Payment.Operations.Transfer do
         |> Ash.Changeset.force_change_attribute(:to_account_id, to_id)
 
       Ash.Changeset.after_action(changeset, fn _changeset, transaction ->
-        with {:ok, from_account} <- get_account(from_id),
-             {:ok, to_account} <- get_account(to_id),
-             {:ok, _} <- set_changeset(from_account, :debit, amount),
-             {:ok, _} <- set_changeset(to_account, :credit, amount) do
-          {:ok, transaction}
-        else
-          errors -> normalize_error(errors)
-        end
+        apply_balance(transaction, from_id, to_id, amount)
       end)
     end)
   end
@@ -40,7 +36,7 @@ defmodule Kpay.Payment.Operations.Transfer do
     end
   end
 
-  defp set_changeset(_account, _type, _Amount), do: {:error, :process_failed}
+  defp set_changeset(_account, _type, _amount), do: {:error, :process_failed}
 
   defp get_account(account_id) do
     case Ash.get(Kpay.Wallets.Account, account_id) do
@@ -65,5 +61,14 @@ defmodule Kpay.Payment.Operations.Transfer do
     {:error, :insufficient_funds}
   end
 
-
+  defp apply_balance(transaction, from_id, to_id, amount) do
+    with {:ok, from_account} <- get_account(from_id),
+         {:ok, to_account} <- get_account(to_id),
+         {:ok, _} <- set_changeset(from_account, :debit, amount),
+         {:ok, _} <- set_changeset(to_account, :credit, amount) do
+      {:ok, transaction}
+    else
+      errors -> normalize_error(errors)
+    end
+  end
 end

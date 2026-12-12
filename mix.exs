@@ -8,6 +8,8 @@ defmodule Learning.MixProject do
       elixir: "~> 1.19",
       start_permanent: Mix.env() == :prod,
       elixirc_paths: elixirc_paths(Mix.env()),
+      elixirc_options: [warning_as_errors: Mix.env() in [:test, :dev]],
+      aliases: aliases(),
       deps: deps()
     ]
   end
@@ -15,7 +17,7 @@ defmodule Learning.MixProject do
   # Run "mix help compile.app" to learn about applications.
   def application do
     [
-      extra_applications: [:logger],
+      extra_applications: [:logger, :crypto],
       mod: {Learning.Application, []}
     ]
   end
@@ -28,7 +30,24 @@ defmodule Learning.MixProject do
       {:ecto_sql, "~> 3.11"},
       {:postgrex, ">= 0.0.0"},
       {:ash, "~> 3.0"},
-      {:ash_postgres, "~> 2.0"}
+      {:ash_postgres, "~> 2.0"},
+      {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
+      {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false}
+    ]
+  end
+
+  def cli do
+    [preferred_envs: [precommit: :test]]
+  end
+
+  defp aliases do
+    [
+      precommit: [
+        "compile --warning-as-errors",
+        "format --check-formatted",
+        "credo --strict",
+        "test"
+      ]
     ]
   end
 
