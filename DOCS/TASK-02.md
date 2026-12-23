@@ -17,7 +17,7 @@ Chaque déploiement régional (ex: Cocody, Bouaké, Soubré) est un pilote isol�
 | Attribut | Type Ash | Contraintes & Valeurs par défaut |
 | :--- | :--- | :--- |
 | `id` | `uuid_primary_key` | généré automatiquement par PostgreSQL |
-| `code` | `:string` | `allow_nil?: false`, `constraints: [match: ~r/^[a-z]{3}-\d{4}-\d{2}$/]` |
+| `code` | `:string` | `allow_nil?: false`, `constraints: ` |
 | `name` | `:string` | `allow_nil?: false`, `constraints: [min_length: 2, max_length: 80]` |
 | `status` | `:atom` | `allow_nil?: false`, `default: :draft`, `constraints: [one_of: [:draft, :active, :closing, :closed]]` |
 | `cert_ttl_hours` | `:integer` | `allow_nil?: false`, `default: 24`, `constraints: [min: 1, max: 168]` |

@@ -6,5 +6,5 @@ if config_env() == :prod do
     |> System.get_env()
     |> Kpay.Config.parse_signing_seed!()
 
-  config :kpay, server_signing_seed: seed
+  config :learning, server_signing_seed: seed
 end

@@ -1,0 +1,5 @@
+{
+    "elixirLS.useCurrentRootFolderAsWorkspaceFolder": true,
+    "elixirLS.mixEnv": "dev"
+  }
+  
